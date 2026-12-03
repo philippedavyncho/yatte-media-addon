@@ -112,6 +112,10 @@ export class YatteServerClient {
     return this.get(config, `api/v1/addon/library${query.size ? `?${query}` : ''}`);
   }
   downloads(config) { return this.get(config, 'api/v1/addon/downloads'); }
+  download(config, id) {
+    if (!/^[a-f\d]{16}$/i.test(id || '')) return Promise.resolve(null);
+    return this.get(config, `api/v1/addon/downloads/${id}`);
+  }
   item(config, id) {
     if (!/^[a-f\d]{64}$/.test(id)) return Promise.resolve(null);
     return this.get(config, `api/v1/addon/library/${id}`);

@@ -13,6 +13,19 @@ export function createMetaHandler({ tmdb, yatte }) {
         return { meta: result?.meta || null };
       } catch { return { meta: null }; }
     }
+    const downloadMatch = /^yatte:download:([a-f\d]{16})$/i.exec(id);
+    if (downloadMatch && config.serverUrl && config.serverToken) {
+      try {
+        const item = (await yatte.download(config, downloadMatch[1]))?.item;
+        if (!item || item.type !== type) return { meta: null };
+        return { meta: {
+          id,
+          type: item.type,
+          name: item.name,
+          description: `Téléchargement en cours · ${Number(item.progress || 0).toFixed(0)} % · ${item.status}`,
+        } };
+      } catch { return { meta: null }; }
+    }
     return { meta: null };
   };
 }

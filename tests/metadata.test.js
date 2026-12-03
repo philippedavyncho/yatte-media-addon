@@ -147,6 +147,21 @@ test('meta and stream resources return empty results without a connected persona
   assert.deepEqual(await streams({ type: 'movie', id: 'tmdb:movie:3' }), { streams: [] });
 });
 
+test('download catalog entries show the live torrent status from the configured Yatte server', async () => {
+  const requested = [];
+  const meta = createMetaHandler({
+    tmdb: {},
+    yatte: { download: async (_config, id) => { requested.push(id); return { item: { id, type: 'movie', name: 'Film public', status: 'active', progress: 42.5 } }; } },
+  });
+  const result = await meta({
+    type: 'movie', id: 'yatte:download:0123456789abcdef',
+    config: { serverUrl: 'https://media.example', serverToken: 'read-only' },
+  });
+  assert.deepEqual(requested, ['0123456789abcdef']);
+  assert.equal(result.meta.name, 'Film public');
+  assert.match(result.meta.description, /43 %/);
+});
+
 test('public server URL validation blocks local hosts and credentials', async () => {
   await assert.rejects(validateServerUrl('http://127.0.0.1:8787', { publicMode: true, allowPrivate: true }), /HTTPS/);
   await assert.rejects(validateServerUrl('https://user:pass@example.com', { publicMode: true }), /sans identifiants/);

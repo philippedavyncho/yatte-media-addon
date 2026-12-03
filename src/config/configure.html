@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurer Yatte Media</title>
+  <link rel="stylesheet" href="/config/configure.css">
+  <script src="/config/configure.js" defer></script>
+</head>
+<body>
+  <main class="card">
+    <div class="eyebrow">STREMIO ADDON</div>
+    <h1>Yatte Media</h1>
+    <p class="intro">Installez les catalogues TMDB seuls ou reliez votre bibliothèque personnelle Yatte.</p>
+    <form id="connection-form">
+      <label for="server-url">Adresse HTTPS du serveur Yatte <span>(facultative)</span></label>
+      <input id="server-url" name="serverUrl" type="url" placeholder="https://media.example.com" autocomplete="url">
+      <label for="server-token">Jeton de lecture seule <span>(facultatif)</span></label>
+      <input id="server-token" name="serverToken" type="password" autocomplete="off">
+      <div class="actions">
+        <button id="test-button" class="secondary" type="button">Tester la connexion</button>
+        <a id="install-link" class="primary disabled" href="#" aria-disabled="true">Installer dans Stremio</a>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite">Vous pouvez installer les catalogues sans connecter de serveur.</p>
+    <p class="privacy">Stremio conserve la configuration dans l’adresse d’installation de l’addon. Utilisez un jeton Yatte dédié, limité à la lecture, et révocable.</p>
+    <p class="credits-link"><a href="/credits">Crédits et attribution</a></p>
+  </main>
+</body>
+</html>

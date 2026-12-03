@@ -1,0 +1,20 @@
+{
+  "name": "yatte-media-addon",
+  "version": "1.0.0",
+  "private": false,
+  "license": "MIT",
+  "description": "Addon Stremio indépendant pour catalogues TMDB et bibliothèques Yatte personnelles",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9 <27"
+  },
+  "scripts": {
+    "start": "node scripts/start.js",
+    "test": "node scripts/run-tests.js",
+    "check": "node --check scripts/start.js && node --check src/server.js && node --check src/server-app.js && node --check src/addon/build-addon.js"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "stremio-addon-sdk": "1.6.10"
+  }
+}

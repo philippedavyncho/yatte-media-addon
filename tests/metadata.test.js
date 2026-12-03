@@ -151,7 +151,7 @@ test('download catalog entries show the live torrent status from the configured 
   const requested = [];
   const meta = createMetaHandler({
     tmdb: {},
-    yatte: { download: async (_config, id) => { requested.push(id); return { item: { id, type: 'movie', name: 'Film public', status: 'active', progress: 42.5 } }; } },
+    yatte: { download: async (_config, id) => { requested.push(id); return { item: { id, type: 'movie', name: 'Film public', status: 'active', progress: 42.5, downloadSpeedBytesPerSecond: 1024, etaSeconds: 65 } }; } },
   });
   const result = await meta({
     type: 'movie', id: 'yatte:download:0123456789abcdef',
@@ -160,6 +160,8 @@ test('download catalog entries show the live torrent status from the configured 
   assert.deepEqual(requested, ['0123456789abcdef']);
   assert.equal(result.meta.name, 'Film public');
   assert.match(result.meta.description, /43 %/);
+  assert.match(result.meta.description, /1\.0 Kio\/s/);
+  assert.match(result.meta.description, /reste 1 min/);
 });
 
 test('public server URL validation blocks local hosts and credentials', async () => {

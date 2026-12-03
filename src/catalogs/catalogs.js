@@ -1,4 +1,5 @@
 import { mapTmdbMeta } from '../metadata/tmdb-client.js';
+import { downloadProgressDescription } from '../utils/download-progress.js';
 
 const CATALOGS = [
   { id: 'popular_movies', type: 'movie', name: 'Films populaires', endpoint: 'movie/popular' },
@@ -87,13 +88,12 @@ function yatteMeta(item) {
 }
 
 function yatteDownloadMeta(item) {
-  const progress = Math.min(100, Math.max(0, Number(item.progress || 0)));
   return {
     id: `yatte:download:${item.id}`,
     type: item.type,
     name: item.name,
     poster: item.poster || undefined,
-    description: `Téléchargement ${progress.toFixed(0)} % · ${item.status}`,
+    description: downloadProgressDescription(item),
   };
 }
 

@@ -1,3 +1,5 @@
+import { downloadProgressDescription } from '../utils/download-progress.js';
+
 export function createMetaHandler({ tmdb, yatte }) {
   return async ({ type, id, config = {} }) => {
     if (typeof id !== 'string') return { meta: null };
@@ -22,7 +24,7 @@ export function createMetaHandler({ tmdb, yatte }) {
           id,
           type: item.type,
           name: item.name,
-          description: `Téléchargement en cours · ${Number(item.progress || 0).toFixed(0)} % · ${item.status}`,
+          description: downloadProgressDescription(item),
         } };
       } catch { return { meta: null }; }
     }

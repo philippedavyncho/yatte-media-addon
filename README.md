@@ -62,7 +62,7 @@ Ouvrir `http://127.0.0.1:7000/configure`. Pour le test local, ajouter l’addon 
 
 ## Configuration Yatte
 
-Dans `/configure`, saisir l’adresse du serveur et son jeton **en lecture seule**, puis tester la connexion. Le serveur personnel doit exposer l’API v1 décrite dans [docs/API-CONTRACT.md](docs/API-CONTRACT.md).
+Dans `/configure`, saisir l’adresse du serveur et son jeton **en lecture seule**, puis tester la connexion. Le dépôt autonome `yatte-media-server` expose l’API v1 décrite dans [docs/API-CONTRACT.md](docs/API-CONTRACT.md).
 
 Un addon hébergé en public refuse les URLs HTTP et les adresses IP privées, locales ou link-local afin d’éviter les requêtes SSRF. Pour une instance auto-hébergée dans le réseau domestique, configurer explicitement :
 

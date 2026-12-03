@@ -1,34 +1,33 @@
-# Décisions d’architecture
+# Architecture
 
-## Découpage
-
-- Le service Stremio est un projet indépendant sous `yatte-media-addon/`; il peut être publié comme dépôt GitHub autonome.
-- Le serveur personnel conserve le backend aria2/SQLite déjà présent à la racine. Il expose un contrat API public en lecture seule dans `backend/yatte-addon-api.js`.
-- Le trafic de catalogue/métadonnées va de l’addon à TMDB. Le trafic bibliothèque/progression va de l’addon au serveur Yatte. Le flux vidéo va directement du client Stremio au serveur Yatte.
+Yatte Media consists of two independent projects. `yatte-media-addon` implements the Stremio protocol and public metadata catalogs. `yatte-media-server` manages a user's media, downloads and read-only library/stream API. Each project has its own dependencies, documentation and Git history.
 
 ```text
-Stremio ──HTTPS/CORS──> Yatte Media Addon ──HTTPS──> TMDB
-   │                             │
-   │                             └──API JSON lecture seule──> Yatte Media Server
-   └────────────────────────────URL vidéo signée + Range───> Yatte Media Server
+Stremio client --HTTPS/CORS--> Addon --HTTPS--> TMDB metadata API
+     |                            |
+     |-- signed video URL --------+----------------> Personal Yatte Server
+                                  +-- read-only API -> Personal Yatte Server
 ```
 
-## Identifiants et ressources
+TMDB metadata never implies a playable source. Only items in the user's Yatte library produce streams. The server API contract is documented in this repository at [API-CONTRACT.md](API-CONTRACT.md) and copied into the server repository for standalone use.
 
-- Les éléments TMDB ont des ID namespacés `tmdb:movie:<id>` et `tmdb:series:<id>`; le handler `meta` résout le contenu dans TMDB.
-- Les entrées serveur ont `yatte:library:<sha256>`; les épisodes utilisent `yatte:video:<sha256>`.
-- `stream` retourne une URL uniquement pour les identifiants Yatte. Les métadonnées TMDB seules n’ont aucun stream.
-- La configuration personnelle est facultative. Si elle est absente ou si le serveur est éteint, le catalogue public reste utilisable et la bibliothèque renvoie une liste vide.
+## Network boundary
 
-## Déploiement
+A public addon host cannot reach a server that is available only on a user's private Wi-Fi. Public mode blocks private IPs and requires HTTPS. For a hosted addon, the configured server must have a user-managed HTTPS endpoint reachable by that addon host. The media stream URL must also be reachable by the Stremio playback device.
 
-Le SDK gère le manifeste, le protocole JSON, CORS et la page d’installation. Le fournisseur HTTPS termine TLS devant Node. `PUBLIC_ADDON_MODE=true` est le défaut en production. Le mode réseau privé n’est destiné qu’à l’instance auto-hébergée que l’utilisateur contrôle.
+Private-network mode is intended only for a self-hosted addon running in a network controlled by the user. Stremio requires HTTPS for non-loopback addon URLs; local HTTPS and actual playback must be checked on target clients before claiming support.
 
-Le SDK incorpore la configuration à l’URL d’installation. Les paramètres ne sont pas inscrits dans les journaux par l’application, mais un proxy/hébergeur peut journaliser les chemins. Le jeton est dédié en lecture seule et l’URL ne contient jamais l’URL signée de stream avec le secret brut.
+## Identifiers and resources
 
-## Données et disponibilité
+- TMDB items use namespaced IDs `tmdb:movie:<id>` and `tmdb:series:<id>`.
+- Server library entries use `yatte:library:<sha256>`; episode IDs use `yatte:video:<sha256>`.
+- The `stream` handler returns server streams only for Yatte IDs. A TMDB metadata item by itself has no video source.
+- Server configuration is optional; without it, public catalogs remain available.
 
-- Le cache TMDB est volatile, borné à 250 entrées, cinq minutes; aucune base addon n’est nécessaire.
-- Les limites TMDB, coupures réseau, compatibilité codecs et mise en veille du téléphone restent des dépendances externes.
-- Les extraits de bibliothèque ne sont créés qu’après statut aria2 `complete`, métadonnées file terminées, contrôle de taille, `realpath` dans la racine et fichier régulier.
-- Les noms `SxxEyy` sont groupés par heuristique; les titres hors de cette convention seront traités comme films jusqu’à l’ajout d’une édition manuelle des métadonnées.
+## Deployment and secrets
+
+The Stremio SDK handles manifest routes, protocol responses, CORS and the installation page. A hosting provider or reverse proxy terminates HTTPS. The user's Yatte read-only token is configured separately from the server's administration token. SDK configuration data can be embedded in an installation URL, so use a scoped, revocable token and protect proxy logs.
+
+## Limitations
+
+TMDB responses are cached in memory for five minutes, up to 250 entries. Network availability, codecs, Android power management and access to the server determine playback behavior. Series grouping currently uses the `SxxEyy` filename convention; unusual names may be classified as movies.

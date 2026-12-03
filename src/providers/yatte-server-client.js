@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
@@ -89,6 +90,21 @@ export class YatteServerClient {
   }
 
   health(config) { return this.get(config, 'api/v1/addon/health'); }
+  async publicDomainStreamUrl(config, { identifier, videoFile }) {
+    if (!config || typeof config.serverToken !== 'string' || !config.serverToken
+      || !/^[\w-]{5,80}$/.test(identifier || '') || typeof videoFile !== 'string' || !videoFile) {
+      throw new Error('Configuration Yatte ou résultat Internet Archive invalide.');
+    }
+    const parsed = await validateServerUrl(config.serverUrl, { publicMode: this.publicMode, allowPrivate: this.allowPrivate });
+    const expires = String(Math.floor(Date.now() / 1000) + 6 * 60 * 60);
+    const signature = crypto.createHmac('sha256', config.serverToken)
+      .update(`${identifier}.${videoFile}.${expires}`).digest('base64url');
+    const url = new URL(`/api/v1/addon/public-domain/${encodeURIComponent(identifier)}`, parsed.url);
+    url.searchParams.set('file', videoFile);
+    url.searchParams.set('expires', expires);
+    url.searchParams.set('signature', signature);
+    return url.href;
+  }
   library(config, { type, search } = {}) {
     const query = new URLSearchParams();
     if (type) query.set('type', type);

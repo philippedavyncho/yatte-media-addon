@@ -6,10 +6,10 @@ import { createStreamHandler } from '../streams/stream-handler.js';
 
 const { addonBuilder } = sdk;
 
-export function buildAddon({ tmdb, yatte }) {
+export function buildAddon({ tmdb, yatte, internetArchive }) {
   const builder = new addonBuilder(manifest);
   builder.defineCatalogHandler(createCatalogHandler({ tmdb, yatte }));
   builder.defineMetaHandler(createMetaHandler({ tmdb, yatte }));
-  builder.defineStreamHandler(createStreamHandler({ yatte }));
+  builder.defineStreamHandler(createStreamHandler({ yatte, tmdb, internetArchive }));
   return builder.getInterface();
 }

@@ -8,10 +8,10 @@ export const manifest = {
   types: ['movie', 'series'],
   catalogs: catalogManifest,
   resources: ['catalog', 'meta', 'stream'],
-  idPrefixes: ['tmdb:', 'yatte:'],
+  idPrefixes: ['tmdb:', 'yatte:', 'tt'],
   config: [
     { key: 'serverUrl', type: 'text', title: 'Adresse HTTPS du serveur Yatte', required: false },
-    { key: 'serverToken', type: 'password', title: 'Jeton Yatte en lecture seule', required: false },
+    { key: 'serverToken', type: 'password', title: 'Jeton Yatte dédié', required: false },
   ],
   behaviorHints: { configurable: true, configurationRequired: false, p2p: false },
 };

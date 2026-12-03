@@ -11,6 +11,7 @@ Addon Stremio open source en français : catalogues de films et séries aliment�
 - Catalogues par genre et recherche de films/séries.
 - Affiches, descriptions, genres et années de sortie TMDB.
 - Bibliothèque personnelle et progression aria2 quand un serveur Yatte est connecté.
+- Recherche de films portant une déclaration de domaine public dans Internet Archive et téléchargement torrent sur le serveur Yatte.
 - Lecture directe des vidéos terminées depuis le serveur personnel, avec requêtes HTTP Range.
 - Page de configuration avec test de connexion et installation Stremio.
 - Limitation des requêtes HTTP et des tests de connexion.
@@ -40,7 +41,7 @@ Le service addon est indépendant du backend torrent. L’addon conserve seuleme
 - Node.js 24 LTS recommandé (minimum Node 22.9).
 - npm.
 - Un jeton TMDB API Read Access Token pour les catalogues publics.
-- Facultatif : une instance Yatte Media Server avec l’API addon en lecture seule activée.
+- Facultatif : une instance Yatte Media Server avec l’API addon dédiée activée.
 
 Le SDK actuel est publié en version 1.6.10 sur npm. Le lockfile fixe les dépendances. Aucun module natif ni binaire téléchargé à l’installation n’est requis.
 
@@ -62,7 +63,7 @@ Ouvrir `http://127.0.0.1:7000/configure`. Pour le test local, ajouter l’addon 
 
 ## Configuration Yatte
 
-Dans `/configure`, saisir l’adresse du serveur et son jeton **en lecture seule**, puis tester la connexion. Le dépôt autonome `yatte-media-server` expose l’API v1 décrite dans [docs/API-CONTRACT.md](docs/API-CONTRACT.md).
+Dans `/configure`, saisir l’adresse du serveur et son jeton addon dédié, puis tester la connexion. Le dépôt autonome `yatte-media-server` expose l’API v1 décrite dans [docs/API-CONTRACT.md](docs/API-CONTRACT.md).
 
 Un addon hébergé en public refuse les URLs HTTP et les adresses IP privées, locales ou link-local afin d’éviter les requêtes SSRF. Pour une instance auto-hébergée dans le réseau domestique, configurer explicitement :
 
@@ -75,7 +76,11 @@ N’activer l’accès aux IP privées que sur une instance que tu contrôles. U
 
 L’addon limite les requêtes à 300/minute par adresse source par défaut (`REQUESTS_PER_MINUTE`). Render doit activer `TRUST_PROXY=true` pour lire l’adresse client transmise par son proxy; n’activer ce réglage que derrière un proxy de confiance.
 
-Le SDK transmet les paramètres utilisateur dans le chemin de l’URL d’installation de l’addon. Le jeton peut donc apparaître dans cette URL, dans l’historique local ou dans les journaux d’un proxy. Utiliser un jeton lecture seule dédié, révocable, protéger l’accès aux logs et ne pas partager le lien configuré. Le jeton d’administration Yatte/aria2 ne doit jamais être utilisé ici.
+Le SDK transmet les paramètres utilisateur dans le chemin de l'URL d'installation de l'addon. Le jeton peut donc apparaître dans cette URL, dans l'historique local ou dans les journaux d'un proxy. Utiliser un jeton addon dédié, révocable, protéger l'accès aux logs et ne pas partager le lien configuré. Ce jeton permet la lecture de la bibliothèque et la création de liens signés limités aux torrents marqués domaine public sur Internet Archive; il ne permet pas d'appeler l'API d'administration. Le jeton d'administration Yatte/aria2 ne doit jamais être utilisé ici.
+
+Pour que la recherche de films du domaine public fonctionne, configurer `TMDB_API_READ_ACCESS_TOKEN` et `YATTE_ADDON_TOKEN`, puis saisir l'URL du serveur et ce jeton dédié dans Stremio. Quand un film est ouvert depuis un catalogue Stremio utilisant un identifiant TMDB ou IMDb (`tt...`), l'addon cherche des correspondances Internet Archive déclarées sous Public Domain Mark 1.0 ou CC0. En sélectionnant un résultat, Stremio appelle le serveur, qui revalide ces métadonnées, télécharge le torrent avec aria2 et renvoie le fichier vidéo une fois terminé. Le serveur limite à deux ces téléchargements simultanés.
+
+Les licences et déclarations sont fournies par les déposants Internet Archive et peuvent être inexactes ou varier selon le pays. Vérifier la fiche de l'œuvre et ses droits avant de lancer un téléchargement. La source publique ne couvre ici que les films; les séries et la lecture avant la fin du téléchargement ne sont pas prises en charge. Le téléchargement peut prendre du temps; la lecture ne démarre qu'une fois le fichier terminé.
 
 ## TMDB et attribution
 

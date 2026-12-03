@@ -21,7 +21,7 @@ export class TmdbClient {
 
   async request(endpoint, params = {}) {
     if (!this.token) throw new TmdbError('Le catalogue TMDB est indisponible : configurez TMDB_API_READ_ACCESS_TOKEN.', 503);
-    if (!/^(?:(?:movie|tv)\/\d{1,12}|(?:movie|tv)\/(?:popular|now_playing|on_the_air)|discover\/(?:movie|tv)|search\/(?:movie|tv)|genre\/(?:movie|tv)\/list)$/.test(endpoint)) {
+    if (!/^(?:(?:movie|tv)\/\d{1,12}|(?:movie|tv)\/(?:popular|now_playing|on_the_air)|discover\/(?:movie|tv)|search\/(?:movie|tv)|genre\/(?:movie|tv)\/list|find\/tt\d{5,10})$/.test(endpoint)) {
       throw new TmdbError('Requête TMDB non autorisée', 400);
     }
     const query = new URLSearchParams({ language: this.language, ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) });
@@ -59,6 +59,13 @@ export class TmdbClient {
     const kind = type === 'series' ? 'tv' : 'movie';
     const item = await this.request(`${kind}/${id}`, { append_to_response: 'external_ids' });
     return mapTmdbMeta(item, type, this);
+  }
+
+  async getMovieByImdbId(id) {
+    if (!/^tt\d{5,10}$/.test(String(id))) return null;
+    const result = await this.request(`find/${id}`, { external_source: 'imdb_id' });
+    const movie = result.movie_results?.[0];
+    return movie ? this.getItem('movie', String(movie.id)) : null;
   }
 }
 

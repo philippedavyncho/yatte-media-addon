@@ -3,23 +3,32 @@ import assert from 'node:assert/strict';
 import { InternetArchiveClient } from '../src/providers/internet-archive-client.js';
 import { TmdbClient } from '../src/metadata/tmdb-client.js';
 import { createStreamHandler } from '../src/streams/stream-handler.js';
+import { CinemetaClient } from '../src/providers/cinemeta-client.js';
 
 const publicDomainMark = 'https://creativecommons.org/publicdomain/mark/1.0/';
 
-test('TMDB resolves a Stremio IMDb movie ID to the localized title used for archive search', async () => {
+test('TMDB resolves the A Trip to the Moon IMDb ID to its title for archive search', async () => {
   const requests = [];
   const client = new TmdbClient({ token: 'test-token', fetchImpl: async (url) => {
     requests.push(new URL(url));
-    if (new URL(url).pathname.endsWith('/find/tt1254207')) {
+    if (new URL(url).pathname.endsWith('/find/tt0000417')) {
       return Response.json({ movie_results: [{ id: 775 }] });
     }
     return Response.json({ id: 775, title: 'Le Voyage dans la Lune', release_date: '1902-09-01' });
   } });
-  const item = await client.getMovieByImdbId('tt1254207');
+  const item = await client.getMovieByImdbId('tt0000417');
   assert.equal(item.name, 'Le Voyage dans la Lune');
   assert.equal(item.releaseInfo, '1902');
-  assert.ok(requests.some((url) => url.pathname.endsWith('/find/tt1254207')));
+  assert.ok(requests.some((url) => url.pathname.endsWith('/find/tt0000417')));
   assert.ok(requests.some((url) => url.pathname.endsWith('/movie/775')));
+});
+
+test('Cinemeta supplies an IMDb movie title when the TMDB key is absent', async () => {
+  const client = new CinemetaClient({ fetchImpl: async (url) => {
+    assert.equal(new URL(url).href, 'https://v3-cinemeta.strem.io/meta/movie/tt0000417.json');
+    return Response.json({ meta: { id: 'tt0000417', type: 'movie', name: 'A Trip to the Moon', releaseInfo: '1902' } });
+  } });
+  assert.deepEqual(await client.getMovieByImdbId('tt0000417'), { name: 'A Trip to the Moon', releaseInfo: '1902' });
 });
 
 test('Internet Archive search accepts only declared public-domain films with torrent and video files', async () => {
@@ -58,9 +67,23 @@ test('Stremio stream requests for IMDb movie IDs return signed Yatte URLs for pu
     internetArchive: { searchPublicDomainMovies: async () => [{ identifier: 'pd-film-2008', title: 'Big Buck Bunny', year: '2008', videoFile: 'Big Buck Bunny.mp4', sizeBytes: 2048 }] },
     yatte: { publicDomainStreamUrl: async (_config, item) => `https://media.example/api/v1/addon/public-domain/${item.identifier}` },
   });
-  const result = await handler({ type: 'movie', id: 'tt1254207', config: { serverUrl: 'https://media.example', serverToken: 'token' } });
-  assert.equal(lookedUpId, 'tt1254207');
+  const result = await handler({ type: 'movie', id: 'tt0000417', config: { serverUrl: 'https://media.example', serverToken: 'token' } });
+  assert.equal(lookedUpId, 'tt0000417');
   assert.equal(result.streams.length, 1);
   assert.equal(result.streams[0].url, 'https://media.example/api/v1/addon/public-domain/pd-film-2008');
   assert.equal(result.streams[0].filename, 'Big Buck Bunny.mp4');
+});
+
+test('Stremio IMDb stream requests fall back to Cinemeta when TMDB cannot resolve the title', async () => {
+  const handler = createStreamHandler({
+    tmdb: { getMovieByImdbId: async () => { throw new Error('TMDB key missing'); } },
+    cinemeta: { getMovieByImdbId: async () => ({ name: 'A Trip to the Moon', releaseInfo: '1902' }) },
+    internetArchive: { searchPublicDomainMovies: async () => [{ identifier: 'pd-film-1902', title: 'A Trip to the Moon', year: '1902', videoFile: 'film.mp4', sizeBytes: 1 }] },
+    yatte: { publicDomainStreamUrl: async (_config, item) => `https://media.example/${item.identifier}` },
+  });
+  const result = await handler({ type: 'movie', id: 'tt0000417', config: { serverUrl: 'https://media.example', serverToken: 'token' } });
+  assert.equal(result.streams.length, 1);
+  assert.equal(result.streams[0].url, 'https://media.example/pd-film-1902');
+  assert.match(result.streams[0].description, /A Trip to the Moon \(1902\)/);
+  assert.doesNotMatch(result.streams[0].description, /1902\) \(1902\)/);
 });

@@ -3,12 +3,14 @@ import { validateEnv, env } from './config/env.js';
 import { TmdbClient } from './metadata/tmdb-client.js';
 import { YatteServerClient } from './providers/yatte-server-client.js';
 import { InternetArchiveClient } from './providers/internet-archive-client.js';
+import { CinemetaClient } from './providers/cinemeta-client.js';
 import { createHttpApp } from './server-app.js';
 
 validateEnv();
 const yatte = new YatteServerClient({ publicMode: env.publicMode, allowPrivate: env.allowPrivateServer, timeoutMs: env.serverTimeoutMs });
 const addonInterface = buildAddon({
   tmdb: new TmdbClient({ token: env.tmdbToken, language: env.tmdbLanguage }),
+  cinemeta: new CinemetaClient(),
   yatte,
   internetArchive: new InternetArchiveClient(),
 });

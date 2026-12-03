@@ -1,4 +1,4 @@
-export function createStreamHandler({ yatte, tmdb, internetArchive }) {
+export function createStreamHandler({ yatte, tmdb, cinemeta, internetArchive }) {
   return async ({ type, id, config = {} }) => {
     if (typeof id !== 'string') return { streams: [] };
     const match = /^yatte:(?:library|video):([a-f\d]{64})$/.exec(id);
@@ -27,7 +27,10 @@ export function createStreamHandler({ yatte, tmdb, internetArchive }) {
       let item;
       const tmdbMatch = /^tmdb:movie:(\d{1,12})$/.exec(id);
       if (tmdbMatch) item = await tmdb.getItem('movie', tmdbMatch[1]);
-      else if (/^tt\d{5,10}$/.test(id)) item = await tmdb.getMovieByImdbId(id);
+      else if (/^tt\d{5,10}$/.test(id)) {
+        try { item = await tmdb?.getMovieByImdbId(id); } catch { /* Try Stremio's metadata source below. */ }
+        if (!item?.name) item = await cinemeta?.getMovieByImdbId(id);
+      }
       if (!item?.name) return { streams: [] };
 
       const candidates = await internetArchive.searchPublicDomainMovies(item.name, item.releaseInfo);
@@ -35,9 +38,11 @@ export function createStreamHandler({ yatte, tmdb, internetArchive }) {
       for (const candidate of candidates) {
         const url = await yatte.publicDomainStreamUrl(config, candidate);
         const size = candidate.sizeBytes > 0 ? `${(candidate.sizeBytes / 1024 ** 2).toFixed(0)} Mio` : 'taille inconnue';
+        const year = /^\d{4}$/.test(candidate.year || '') ? candidate.year : '';
+        const title = year && !new RegExp(`\\b${year}\\b`).test(candidate.title) ? `${candidate.title} (${year})` : candidate.title;
         streams.push({
           name: 'Internet Archive · torrent domaine public',
-          description: `${candidate.title}${candidate.year ? ` (${candidate.year})` : ''} · licence déclarée domaine public · ${size}`,
+          description: `${title} · licence déclarée domaine public · ${size}`,
           url,
           filename: candidate.videoFile.split(/[\\/]/).at(-1),
           behaviorHints: { notWebReady: true },
